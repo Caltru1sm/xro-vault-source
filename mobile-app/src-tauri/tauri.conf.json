@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RaiOne Vault",
+  "version": "../../package.json",
+  "identifier": "cc.raione.xro.vault",
+  "build": {
+    "frontendDist": "../../dist-mobile"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "RaiOne Vault",
+        "label": "main",
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "csp": null
+    },
+    "withGlobalTauri": false
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "shortDescription": "RaiblocksOne (XRO) wallet",
+    "longDescription": "The RaiOne vault, packaged as an app. Keys are generated and kept on the device; the app talks to the XRO network through api.raione.cc and ws.raione.cc."
+  }
+}

@@ -1,0 +1,28 @@
+[package]
+name = "xro-vault-mobile"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.77"
+description = "Android/iOS shell for the RaiOne vault"
+
+# Android is started by the system, not by a main(), so the app has to be a
+# library that both entry points call.
+[lib]
+name = "xro_vault_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+# Nothing but the window. The wallet is the bundled web app, which talks to
+# api.raione.cc / ws.raione.cc itself; no plugin is needed for that, and every
+# plugin added here is native surface a page holding a seed can reach.
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

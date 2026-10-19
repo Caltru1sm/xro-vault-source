@@ -3,6 +3,7 @@
 # compiled output
 /dist
 /dist-desktop
+/dist-mobile
 /tmp
 /out-tsc
 /desktop-app/dist
@@ -50,3 +51,7 @@ Thumbs.db
 debug.log
 # Visual Studio
 /.vs
+
+# Tauri mobile app (gen/android is committed; its own .gitignore covers builds)
+/mobile-app/src-tauri/target
+/mobile-app/src-tauri/gen/schemas
