@@ -65,6 +65,11 @@ It builds to `dist-mobile/`, so it never overwrites the web build in `dist/`.
   new phone. Moving phones means restoring from the seed.
 - `CAMERA` permission (camera hardware not required) for QR scanning. wry turns
   the webview's `getUserMedia` request into Android's runtime prompt.
+- `MainActivity.kt` pads the content view by the system-bar, display-cutout and
+  keyboard insets. Android 15+ forces edge-to-edge on apps targeting SDK 35+,
+  and without this the page runs under the status bar (seen on a Galaxy S23).
+  `adjustResize` and a `#22222A` `windowBackground` (the vault's top bar, so
+  the strip behind the status bar matches it) go with it.
 
 `cargo tauri android init` regenerates this directory and **overwrites these
 edits**. If you re-run it, check `git diff` and restore them.

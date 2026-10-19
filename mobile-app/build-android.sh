@@ -42,6 +42,8 @@ if [ -e "$ROOT/dist-mobile/ngsw-worker.js" ]; then
 fi
 
 cd "$HERE"
+STAMP="$(mktemp)"; trap 'rm -f "$STAMP"' EXIT
 cargo tauri android build "$@"
 
-find "$HERE/src-tauri/gen/android/app/build/outputs/apk" -name '*.apk' -newer "$ROOT/dist-mobile/index.html"
+# Only what this run made; older APKs of other build types sit alongside.
+find "$HERE/src-tauri/gen/android/app/build/outputs/apk" -name '*.apk' -newer "$STAMP"
