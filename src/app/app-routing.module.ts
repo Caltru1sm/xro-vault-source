@@ -51,8 +51,8 @@ const routes: Routes = [
 
 @NgModule({
   imports: [
-    // On the desktop apps, use hashes so it works properly using only index.html
-    RouterModule.forRoot(routes, { useHash: environment.desktop, relativeLinkResolution: 'legacy' }),
+    // On the desktop and mobile apps, use hashes so it works properly using only index.html
+    RouterModule.forRoot(routes, { useHash: environment.desktop || environment.mobile, relativeLinkResolution: 'legacy' }),
   ],
   declarations: [],
   exports: [RouterModule]

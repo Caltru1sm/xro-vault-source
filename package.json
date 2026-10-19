@@ -18,6 +18,7 @@
     "wallet:dev-ssl": "ng serve --ssl --open",
     "wallet:build": "ng build --configuration production",
     "wallet:build-desktop": "ng build --configuration=desktop --base-href ",
+    "wallet:build-mobile": "ng build --configuration=mobile --base-href /",
     "desktop:compile": "cd desktop-app && tsc && cd ..",
     "desktop:build": "npm run wallet:build-desktop && npm run desktop:compile",
     "desktop:build-local": "npm run desktop:build && npm run desktop:local",
