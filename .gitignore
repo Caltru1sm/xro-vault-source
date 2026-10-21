@@ -55,3 +55,14 @@ debug.log
 # Tauri mobile app (gen/android is committed; its own .gitignore covers builds)
 /mobile-app/src-tauri/target
 /mobile-app/src-tauri/gen/schemas
+
+# Release signing and build outputs - never commit. The release key is not chosen yet;
+# whatever it ends up being, it lives outside the repo.
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.idsig
+.env
+.env.*
