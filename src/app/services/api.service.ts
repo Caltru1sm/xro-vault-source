@@ -8,9 +8,13 @@ import { TxType } from './util.service';
 @Injectable()
 export class ApiService {
   storeKey = `nanovault-active-difficulty`;
+
+  // Caps the retry-on-'random' path below. 3 covers a transient blip without turning a
+  // permanent failure into an endless request loop.
+  maxRequestAttempts = 3;
   constructor(private http: HttpClient, private node: NodeService, private appSettings: AppSettingsService) { }
 
-  private async request(action, data, skipError, url = '', validateResponse?): Promise<any> {
+  private async request(action, data, skipError, url = '', validateResponse?, attempt = 1): Promise<any> {
     data.action = action;
     const apiUrl = url === '' ? this.appSettings.settings.serverAPI : url;
     if (!apiUrl) {
@@ -68,11 +72,16 @@ export class ApiService {
           console.log('Node responded with error', err.status);
         }
 
-        if (this.appSettings.settings.serverName === 'random') {
+        // Bounded. This retry used to be unconditional, which meant a request that fails
+        // deterministically - a validation failure, or an action the node refuses -
+        // recursed forever at one request per second against the same endpoint, because
+        // loadServerSettings() only has one `shouldRandom` server to choose from. That is
+        // a self-inflicted flood of our own API and it never surfaces an error to the user.
+        if (this.appSettings.settings.serverName === 'random' && attempt < this.maxRequestAttempts) {
           // choose a new backend and do the request again
           this.appSettings.loadServerSettings();
           await this.sleep(1000); // delay if all servers are down
-          return this.request(action, data, skipError, '', validateResponse);
+          return this.request(action, data, skipError, '', validateResponse, attempt + 1);
         } else {
           // hard exit
           if (err.status === 429) {
