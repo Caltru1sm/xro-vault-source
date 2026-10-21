@@ -45,8 +45,13 @@ export class AppSettingsService {
     lockOnClose: 1,
     lockInactivityMinutes: 30,
     ledgerReconnect: 'usb',
-    //powSource: 'best',
-    powSource: 'nano.to',
+    // Was 'nano.to' until 2026-10-20, when nano.to put its public RPC behind an x402
+    // paywall (HTTP 402 Payment Required) and every PoW request started failing. Server
+    // PoW is not an option either: work_generate needs control RPC, and the node behind
+    // api.raione.cc holds a live payout wallet, so control stays off there permanently.
+    // Client-side PoW is the only route that needs no third party and no server
+    // exposure - the WebGL and WASM-CPU implementations are already bundled.
+    powSource: 'best',
     multiplierSource: 1,
     customWorkServer: '',
     pendingOption: 'amount',
@@ -135,6 +140,16 @@ export class AppSettingsService {
       console.log('Browser language: ' + browserLang);
     }
 
+    // Existing clients have 'nano.to' persisted in localStorage, so changing the default
+    // above fixes nobody without this: the stored value wins on every load. Only
+    // 'nano.to' is migrated - it is dead for everyone. A deliberate 'server' choice is
+    // left alone, since a user running their own control-enabled node is still valid.
+    if ((this.settings.powSource as string) === 'nano.to') {
+      console.log('Migrating dead powSource "nano.to" to "best" (client-side PoW)');
+      this.settings.powSource = 'best';
+      this.saveAppSettings();
+    }
+
     this.loadServerSettings();
 
     return this.settings;
@@ -200,7 +215,7 @@ export class AppSettingsService {
       lockOnClose: 1,
       lockInactivityMinutes: 30,
       ledgerReconnect: 'usb',
-      powSource: 'nano.to',
+      powSource: 'best',
       multiplierSource: 1,
       customWorkServer: '',
       pendingOption: 'amount',
