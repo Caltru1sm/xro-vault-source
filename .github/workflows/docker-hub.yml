@@ -1,26 +1,119 @@
 name: Docker Hub
 
-# on all branches, tags, PRs
 on:
   push:
     branches:
-      - '*'
+      - '**'
     tags:
-      - '*'
+      - '**'
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested image to Docker Hub
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOCKER_IMAGE: caltru1sm/xro-vault
 
 jobs:
   build_and_push:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
-    
-      - name: Build and push Docker images
-        uses: docker/build-push-action@v1
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.DOCKER_IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=ref,event=pr
+            type=sha
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: xro-vault:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test web container
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f xro-vault-smoke >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name xro-vault-smoke --publish 127.0.0.1::80 xro-vault:ci
+          docker exec xro-vault-smoke nginx -t
+          port=$(docker port xro-vault-smoke 80/tcp | cut -d: -f2)
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            "http://127.0.0.1:$port/" -o /tmp/xro-vault-index.html
+          grep -q '<app-root' /tmp/xro-vault-index.html
+          curl --fail --silent --show-error "http://127.0.0.1:$port/ci-smoke-route" \
+            -o /tmp/xro-vault-route.html
+          cmp /tmp/xro-vault-index.html /tmp/xro-vault-route.html
+
+      - name: Check publishing configuration
+        id: publish
+        if: github.event_name != 'pull_request'
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          PUBLISH_REQUESTED: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'enabled=false' >> "$GITHUB_OUTPUT"
+          if [[ -z "$DOCKER_USERNAME" || -z "$DOCKER_PASSWORD" ]]; then
+            echo 'Docker Hub credentials are not configured. Add DOCKER_USERNAME and DOCKER_PASSWORD (a Docker Hub access token) before publishing.' >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$PUBLISH_REQUESTED" == 'true' ]]; then
+              echo '::error::Publishing requires DOCKER_USERNAME and DOCKER_PASSWORD in repository Actions secrets.'
+              exit 1
+            fi
+          elif [[ "$PUBLISH_REQUESTED" == 'true' ]]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Docker Hub credentials are configured. This run validated the image without publishing.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Log in to Docker Hub
+        if: steps.publish.outputs.enabled == 'true'
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-          repository: nault/nault
-          tag_with_ref: true
-          push: ${{ startsWith(github.ref, 'refs/tags/') || startsWith(github.ref, 'refs/heads/') }}
+
+      - name: Publish tested image
+        if: steps.publish.outputs.enabled == 'true'
+        env:
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            docker tag xro-vault:ci "$tag"
+            docker push "$tag"
+          done <<< "$IMAGE_TAGS"
