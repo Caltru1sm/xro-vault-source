@@ -1,8 +1,8 @@
 {
-  "name": "nault",
-  "version": "1.18.2",
+  "name": "xro-vault",
+  "version": "1.0.0",
   "license": "MIT",
-  "description": "Wallet for interacting with RaiblocksOne",
+  "description": "Wallet for interacting with RaiblocksOne (XRO). Derived from Nault by The Nano Community.",
   "author": "The Nano Community / Andrew Steele",
   "main": "desktop-app/dist/desktop-app.js",
   "scripts": {
@@ -120,7 +120,7 @@
     "appId": "cc.nault",
     "buildVersion": "1.0.0",
     "productName": "Nault",
-    "copyright": "Copyright © 2020 The Nano Community / Andrew Steele",
+    "copyright": "Copyright \u00a9 2020 The Nano Community / Andrew Steele",
     "directories": {
       "output": "desktop-app/build",
       "buildResources": "desktop-app/assets",
@@ -159,5 +159,10 @@
       ],
       "role": "Viewer"
     }
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Caltru1sm/xro-vault-source.git"
+  },
+  "homepage": "https://vault.raiblocks.one"
 }

@@ -44,9 +44,9 @@ export class PowService {
   determineBestPoWMethod(): PoWSource {
     // Re-enabled 2026-10-20. This returned 'server' on the assumption that a server was
     // "better than a CPU default", but there is no server to fall back on any more:
-    // work_generate needs control RPC and the node behind api.raione.cc holds a live
-    // payout wallet, so control is off there for good. Returning 'server' made 'best'
-    // resolve to a route that always fails.
+    // work_generate requires control RPC, which is not enabled on the public endpoint
+    // and is not going to be. Returning 'server' made 'best' resolve to a route that
+    // always fails.
     if (this.hasWebGLSupport()) return 'clientWebGL';
     if (this.hasWorkerSupport()) return 'clientCPU';
 
